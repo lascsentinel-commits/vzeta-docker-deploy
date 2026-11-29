@@ -1,35 +1,54 @@
 import os
+from datetime import datetime
+
 import psycopg2
 from flask import Flask
-from datetime import datetime
 
 app = Flask(__name__)
 
+
 def get_db_connection():
+    password = os.getenv("DB_PASSWORD")
+    if not password:
+        raise RuntimeError("DB_PASSWORD no definida en variables de entorno")
     return psycopg2.connect(
-        host=os.getenv('DB_HOST', 'db'),
-        database=os.getenv('DB_NAME', 'visitasdb'),
-        user=os.getenv('DB_USER', 'visitante'),
-        password=os.getenv('DB_PASSWORD', 'secret')
+        host=os.getenv("DB_HOST", "db"),
+        database=os.getenv("DB_NAME", "visitasdb"),
+        user=os.getenv("DB_USER", "visitante"),
+        password=password,
     )
 
-@app.route('/')
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
+@app.route("/")
 def index():
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute('''
+    cur.execute(
+        """
         CREATE TABLE IF NOT EXISTS visitas (
             id SERIAL PRIMARY KEY,
             fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
-    ''')
-    cur.execute('INSERT INTO visitas (fecha) VALUES (%s)', (datetime.now(),))
+        """
+    )
+    cur.execute("INSERT INTO visitas (fecha) VALUES (%s)", (datetime.now(),))
     conn.commit()
-    cur.execute('SELECT COUNT(*) FROM visitas')
+    cur.execute("SELECT COUNT(*) FROM visitas")
     total = cur.fetchone()[0]
     cur.close()
     conn.close()
-    return f'¡Bienvenido! Esta página ha sido visitada {total} veces.'
+    return f"¡Bienvenido! Esta página ha sido visitada {total} veces."
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
+
+if __name__ == "__main__":
+    host = os.getenv("FLASK_HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "5000"))
+    app.run(host=host, port=port, debug=False)

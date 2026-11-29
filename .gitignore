@@ -1,1 +1,12 @@
 *.docx
+# Security hygiene
+.env
+.env.*
+!.env.example
+.backups/
+**/.backups/
+*.bak*
+*.pyc
+__pycache__/
+*.db
+*.sqlite*

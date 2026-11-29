@@ -1,15 +1,17 @@
 services:
   db:
-    image: postgres:15
+    image: postgres:15-alpine
     container_name: db_container
     environment:
-      POSTGRES_DB: visitasdb
-      POSTGRES_USER: visitante
-      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: ${DB_NAME:-visitasdb}
+      POSTGRES_USER: ${DB_USER:-visitante}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD en .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - app_network
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   myapp:
@@ -19,15 +21,18 @@ services:
       - db
     environment:
       DB_HOST: db
-      DB_NAME: visitasdb
-      DB_USER: visitante
-      DB_PASSWORD: secret
+      DB_NAME: ${DB_NAME:-visitasdb}
+      DB_USER: ${DB_USER:-visitante}
+      DB_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD en .env}
+      FLASK_HOST: 0.0.0.0
     networks:
       - app_network
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: mynginx_container
     ports:
       - "80:80"
@@ -37,6 +42,8 @@ services:
       - myapp
     networks:
       - app_network
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
 volumes:
