@@ -10,3 +10,7 @@
 __pycache__/
 *.db
 *.sqlite*
+
+# Security hygiene (LASC Security Guardian)
+*.pem
+*.key
